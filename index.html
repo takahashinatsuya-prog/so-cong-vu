@@ -304,7 +304,7 @@ function money(v,nt){return v==null?'':NF.format(v)+(nt?' '+esc(nt):'');}
 var KEEP=' Đang xem bản lần trước (số liệu có thể đã cũ).';
 /* LƯỢC ĐỒ v1: cùng bảng với app\xem_nhanh.js (người gửi) và xem_nhanh_cau.ps1 (cầu nối); kiem_thu\xem_nhanh_cau_thu.ps1 kiểm ba bản giống hệt.
    S chuỗi, N số hữu hạn, N0 số hữu hạn hoặc null, B đúng / sai; obj: f = trường được phép (khóa lạ bị chặn), req = bắt buộc; arr / map: of = kiểu phần tử. */
-var SCHEMA=/*SCHEMA*/{"t":"obj","req":["app","v","taoLuc","rev","ngay","cty","tq"],"f":{"app":"S","v":"N","taoLuc":"S","moLuc":"S","luuLuc":"S","ngay":"S","rev":"S","ten":"S","cty":{"t":"arr","of":"S"},"muc":{"t":"obj","f":{"hang":"B","po":"B","gia":"B"}},"tq":{"t":"map","of":{"t":"map","of":"N"}},"hang":{"t":"arr","of":{"t":"obj","req":["m","t","q","co","tc"],"f":{"m":"S","t":"S","n":"S","u":"S","dm":"N0","q":"N","st":"S","co":{"t":"map","of":"N"},"tc":{"t":"map","of":"S"},"am":{"t":"arr","of":"S"},"dat":"N","ngung":"B","ql":"B","hh":"S","hm":"S","lo":{"t":"arr","of":{"t":"obj","req":["c","q"],"f":{"c":"S","s":"S","h":"S","n":"S","q":"N","tt":"S","tu":"N"}}},"cl":{"t":"map","of":"N"},"hc":{"t":"map","of":"S"},"nhap":"N","xuat":"N","x":"S","qc":"S","tb":"N","bd":{"t":"arr","of":{"t":"obj","req":["d","q","s"],"f":{"d":"S","q":"N","s":"N","k":"S","c":"S","dg":"S","o":"S"}}},"g":{"t":"obj","req":["v"],"f":{"v":"N","nguon":"S","nt":"S"}}}}},"hd":{"t":"arr","of":{"t":"obj","req":["so","ls","w"],"f":{"so":"S","cty":"S","ncc":"S","nt":"S","ky":"S","han":"S","tt":"S","hang":"S","qua":"B","xong":"S","eta":"S","sl":"N","nhan":"N","w":{"t":"arr","of":{"t":"arr","of":"S"}},"ls":{"t":"arr","of":{"t":"obj","f":{"t":"S","q":"N","u":"S","st":"S","etd":"S","eta":"S","ve":"S","qua":"B","g":"N"}}},"ac":"N","da":"N","con":"N"}}},"po":{"t":"arr","of":{"t":"obj","req":["so","ls"],"f":{"so":"S","ngay":"S","mua":"S","ncc":"S","nt":"S","n":"N","xuat":"N","ls":{"t":"arr","of":{"t":"obj","f":{"t":"S","q":"N","g":"N"}}},"tong":"N"}}}}}/*END*/;
+var SCHEMA=/*SCHEMA*/{"t":"obj","req":["app","v","taoLuc","rev","ngay","cty","tq"],"f":{"app":"S","v":"N","taoLuc":"S","moLuc":"S","luuLuc":"S","ngay":"S","rev":"S","ten":"S","cty":{"t":"arr","of":"S"},"muc":{"t":"obj","f":{"hang":"B","po":"B","gia":"B"}},"tq":{"t":"map","of":{"t":"map","of":"N"}},"hang":{"t":"arr","of":{"t":"obj","req":["m","t","q","co","tc"],"f":{"m":"S","t":"S","n":"S","u":"S","dm":"N0","q":"N","st":"S","co":{"t":"map","of":"N"},"tc":{"t":"map","of":"S"},"am":{"t":"arr","of":"S"},"dat":"N","ngung":"B","ql":"B","hh":"S","hm":"S","lo":{"t":"arr","of":{"t":"obj","req":["c","q"],"f":{"c":"S","s":"S","h":"S","n":"S","q":"N","tt":"S","tu":"N"}}},"cl":{"t":"map","of":"N"},"hc":{"t":"map","of":"S"},"nhap":"N","xuat":"N","x":"S","qc":"S","tb":"N","tb3":"N","tb6":"N","tb12":"N","bd":{"t":"arr","of":{"t":"obj","req":["d","q","s"],"f":{"d":"S","q":"N","s":"N","k":"S","c":"S","dg":"S","o":"S"}}},"g":{"t":"obj","req":["v"],"f":{"v":"N","nguon":"S","nt":"S"}}}}},"hd":{"t":"arr","of":{"t":"obj","req":["so","ls","w"],"f":{"so":"S","cty":"S","ncc":"S","nt":"S","ky":"S","han":"S","tt":"S","hang":"S","qua":"B","xong":"S","eta":"S","sl":"N","nhan":"N","w":{"t":"arr","of":{"t":"arr","of":"S"}},"ls":{"t":"arr","of":{"t":"obj","f":{"t":"S","q":"N","u":"S","st":"S","etd":"S","eta":"S","ve":"S","qua":"B","g":"N"}}},"ac":"N","da":"N","con":"N"}}},"po":{"t":"arr","of":{"t":"obj","req":["so","ls"],"f":{"so":"S","ngay":"S","mua":"S","ncc":"S","nt":"S","n":"N","xuat":"N","ls":{"t":"arr","of":{"t":"obj","f":{"t":"S","q":"N","g":"N"}}},"tong":"N"}}}}}/*END*/;
 function chkV(v,s,p){
   if(typeof s==='string'){
     if(s==='S')return typeof v==='string'?'':p;
@@ -513,6 +513,8 @@ function itemHtml(r,q,st,hanTruoc){
   var ex=[];if(r.dat>0&&!r.ngung)ex.push('Nên đặt thêm <b>'+nf(r.dat)+'</b> '+esc(r.u));if(r.dm)ex.push('Định mức '+nf(r.dm));if(r.nhap)ex.push('Nhập tháng này '+nf(r.nhap));if(r.xuat)ex.push('Xuất tháng này '+nf(r.xuat));
   /* thứ tự đọc theo yêu cầu: tên hàng, tên hàng xuất, quy cách sản phẩm, TB xuất hàng tháng, tồn kho hiện tại kèm đơn vị tính. Trái: tên đậm, dòng phụ nhạt; phải: số đậm, một tình trạng. Mã / quy cách đã nằm trong tên thì không lặp */
   var tb=r.tb>0?nf(Math.round(r.tb*100)/100):'–',u=esc(r.u);
+  /* DX-200 (10/12/2026): có TB 3 / 6 / 12 tháng (Sổ mới) thì hiện ba số thay TB cả kỳ; bản số liệu cũ chưa có thì giữ TB / tháng */
+  var t36=function(v){return v>0?nf(Math.round(v*(v<1?100:10))/(v<1?100:10)):'–';},co36=r.tb3!=null||r.tb6!=null||r.tb12!=null;
   var gon=function(s){return String(s||'').toLowerCase().replace(/[\s*×x_.-]/g,'');},ten=gon(r.t);
   var moi=function(s){var g=gon(s);return g&&ten.indexOf(g)<0;};
   var coMa=moi(r.m),coQc=r.qc&&moi(r.qc)&&gon(r.qc)!==gon(r.m);
@@ -524,7 +526,7 @@ function itemHtml(r,q,st,hanTruoc){
   return '<li class="it h'+(neg?' neg':'')+(oAm||am?' s-warn':ST_CLS[st]?' s-'+ST_CLS[st]:'')+'"><details class="ro"><summary><div class="nm"><div class="tn">'+esc(r.t)+'</div></div>'+
     (r.x?'<div class="fl tx"><small>Tên hàng xuất</small><span>'+esc(r.x)+'</span></div>':'')+
     '<div class="mi">'+(coMa?'<span class="cd">'+esc(r.m)+'</span>':'')+(coQc?'<div class="fl"><small>Quy cách</small><span>'+esc(r.qc)+'</span></div>':'')+
-    '<div class="m1"><small>TB/tháng'+(all?'':' (mọi công ty)')+'</small> <b>'+tb+'</b></div></div>'+(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
+    '<div class="m1"><small>'+(co36?'TB 3/6/12 tháng':'TB/tháng')+(all?'':' (mọi công ty)')+'</small> <b>'+(co36?t36(r.tb3)+' / '+t36(r.tb6)+' / '+t36(r.tb12):tb)+'</b></div></div>'+(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
     '<div class="m2"><small>Tồn kho hiện tại</small><b>'+nf(q)+'</b>'+(u?'<i>'+u+'</i>':'')+'</div></summary>'+
     '<div class="ct">'+(am||han||g||r.ngung?'<div class="tags">'+(r.ngung&&st!=='Âm kho'?'<span class="pill">Ngừng đề xuất</span>':'')+am+han+g+'</div>':'')+ghiAm+
     (per?'<span class="sub">'+per+'</span>':'')+(ex.length?'<span class="sub">'+ex.join(' · ')+'</span>':'')+lo+bd+'</div></details></li>';
@@ -603,7 +605,16 @@ const GN_PHI_MAU=[
   ['Phí kiểm tra chuyên ngành / PTPL','Kiểm tra chuyên ngành',0,'Không','Công ty vận tải'],
   ['Phí vận chuyển nội địa (cảng → kho)','Vận chuyển nội địa',.08,'Không','Công ty vận tải'],
   ['Phí bốc xếp tại kho','Vận chuyển nội địa',.08,'Không','Công ty vận tải'],
-  ['Phí chuyển tiền quốc tế (TT) & điện phí','Ngân hàng',.1,'Không','Ngân hàng']
+  ['Phí chuyển tiền quốc tế (TT) & điện phí','Ngân hàng',.1,'Không','Ngân hàng'],
+  /* DX-179 (17/11/2026): các khoản cont hay có trên hóa đơn forwarder / cảng (lô No.03-2026/VC-MTF: bảo trì cont bị bỏ sót khi tính tay) */
+  ['Phí bảo trì cont','Phí tại cảng / sân bay',.08,'Không','Công ty vận tải'],
+  ['Phí vệ sinh cont','Phí tại cảng / sân bay',.08,'Không','Công ty vận tải'],
+  ['Phí làm hàng','Phí tại cảng / sân bay',.08,'Không','Công ty vận tải'],
+  ['Phí chứng từ (DCF)','Phí tại cảng / sân bay',.08,'Không','Công ty vận tải'],
+  ['Phí nâng cont','Phí tại cảng / sân bay',0,'Không','Công ty vận tải'],
+  ['Phí hạ cont','Phí tại cảng / sân bay',0,'Không','Công ty vận tải'],
+  ['Phí CSHT (hạ tầng cảng)','Phí tại cảng / sân bay',0,'Không','Khác'],
+  ['Phí vận chuyển kho → nhà máy','Vận chuyển nội địa',.08,'Không','Công ty vận tải']
 ];
 function lotCalc(L){
   const C10=L.nt||'';
@@ -642,21 +653,23 @@ function lotCalc(L){
   const sumW=gnSum(W,x=>x);
   const declNK=!gnBlank(L.thueTK&&L.thueTK.nk),declVAT=!gnBlank(L.thueTK&&L.thueTK.vat);
   const Lh=K.map((k,i)=>k===null?null:(declNK?(sumW>0?gnN(W[i])/sumW:(sumK>0?k/sumK:0))*gnN(L.thueTK.nk):gnN(W[i])));
-  const X=K.map((k,i)=>k===null?null:xround((k+gnN(Lh[i]))*gnN(hang[i].tsVAT),0));
+  /* DX-179: thuế BVMT theo từng dòng hàng = số lượng × mức BVMT (VND / đơn vị của dòng, VD M182 1.000 đ/lít). Cộng vào cơ sở tính VAT nhập khẩu và vào giá vốn của chính dòng đó (không phân bổ). Trống = 0: lô cũ tính y như trước. */
+  const B=hang.map((h,i)=>(K[i]===null||gnBlank(h.bvmt))?null:xround(gnN(h.sl)*gnN(h.bvmt),0));
+  const X=K.map((k,i)=>k===null?null:xround((k+gnN(Lh[i])+gnN(B[i]))*gnN(hang[i].tsVAT),0));
   const sumX=gnSum(X,x=>x);
   const M=K.map((k,i)=>k===null?null:(declVAT?(sumX>0?gnN(X[i])/sumX:(sumK>0?k/sumK:0))*gnN(L.thueTK.vat):gnN(X[i])));
   const N=F.map(f=>gnN(f)===0?null:xround(gnN(f)*O6,0));
-  const V=hang.map((h,i)=>!has[i]?null:(gnEq(L.tieuThuc,'Trọng lượng')?gnN(h.tl):gnEq(L.tieuThuc,'Số lượng')?gnN(h.sl):gnEq(L.tieuThuc,'Thể tích')?gnN(h.tt):gnN(F[i])));
+  const V=hang.map((h,i)=>!has[i]?null:(gnEq(L.tieuThuc,'Trọng lượng')?gnN(h.tl):gnEq(L.tieuThuc,'Số lượng')?gnN(h.sl):gnEq(L.tieuThuc,'Thể tích')?gnN(h.tt):gnEq(L.tieuThuc,'Số pallet')?(gnN(h.ppal)>0?gnN(h.sl)/gnN(h.ppal):0):gnN(F[i])));
   const sumV=gnSum(V,x=>x);
   const O=hang.map((h,i)=>!has[i]?null:(sumV>0?gnN(V[i])/sumV:(sumF>0?gnN(F[i])/sumF:0)));
   const P=hang.map((h,i)=>!has[i]?null:gnN(O[i])*O8);
-  const Q=hang.map((h,i)=>!has[i]?null:gnN(N[i])+gnN(Lh[i])+gnN(P[i])+(khauTruKhong?gnN(M[i]):0));
+  const Q=hang.map((h,i)=>!has[i]?null:gnN(N[i])+gnN(Lh[i])+gnN(B[i])+gnN(P[i])+(khauTruKhong?gnN(M[i]):0));
   const R=hang.map((h,i)=>(Q[i]===null||gnN(h.sl)===0)?null:Q[i]/gnN(h.sl));
   const S=hang.map((h,i)=>(Q[i]===null||gnN(N[i])===0)?null:Q[i]/gnN(N[i])-1);
-  const tot={F:sumF,G:gnSum(hang,h=>h.tl),H:gnSum(hang,h=>h.tt),K:sumK,L:gnSum(Lh,x=>x),M:gnSum(M,x=>x),N:gnSum(N,x=>x),O:gnSum(O,x=>x),P:gnSum(P,x=>x),Q:gnSum(Q,x=>x)};
+  const tot={F:sumF,G:gnSum(hang,h=>h.tl),H:gnSum(hang,h=>h.tt),K:sumK,L:gnSum(Lh,x=>x),B:gnSum(B,x=>x),M:gnSum(M,x=>x),N:gnSum(N,x=>x),O:gnSum(O,x=>x),P:gnSum(P,x=>x),Q:gnSum(Q,x=>x),pal:hang.reduce((a,h,i)=>a+(has[i]&&gnN(h.ppal)>0?gnN(h.sl)/gnN(h.ppal):0),0)};          // gnSum chỉ truyền phần tử, không truyền chỉ số
   tot.S=gnN(tot.N)===0?null:tot.Q/tot.N-1;
   /* thuế phải nộp (mục 3) */
-  const L75=tot.L+tot.M+F74;
+  const L75=tot.L+tot.B+tot.M+F74;
   /* thanh toán và công nợ theo đối tượng (mục 4, 5) */
   const ttAll=gnSum(ttL,x=>x);
   const dvt=(name)=>({D:0,F:gnSum(tt,r=>gnEq(r.tra,name)?ttL[tt.indexOf(r)]:0)});
@@ -674,7 +687,7 @@ function lotCalc(L){
   /* đối chiếu DN tổng */
   const N68=cn[1].D,L68=gnBlank(L.tongDN)?0:gnN(L.tongDN),P68=L68===0?null:L68-N68;
   /* kết quả lô */
-  const kq={tienHangNT:tot.F,tgBQ:O6,tienHangVND:tot.N,cpPhanBo:O8,thueNK:tot.L,vatKhongKT:khauTruKhong?tot.M:0,tongGV:tot.Q,tyLe:gnN(tot.N)===0?null:tot.Q/tot.N-1,
+  const kq={tienHangNT:tot.F,tgBQ:O6,tienHangVND:tot.N,cpPhanBo:O8,thueNK:tot.L,thueBVMT:tot.B,vatKhongKT:khauTruKhong?tot.M:0,tongGV:tot.Q,tyLe:gnN(tot.N)===0?null:tot.Q/tot.N-1,
     vatKT:khauTruKhong?0:tot.M+N67,daTT:J100,conPhaiTra:L100};
   /* cảnh báo (cột R5:R14 của sheet) */
   const ck=[];
@@ -694,8 +707,9 @@ function lotCalc(L){
   if(phi.some(p=>gnN(p.tien)>0&&gnBlank(p.donvi))||tt.some(r=>gnN(r.sotien)>0&&gnBlank(r.tra)))ck.push('Có khoản phí/thanh toán chưa chọn đối tượng');
   else if(cn.some(r=>r.H<-0.5))ck.push('Mục 5 có đối tượng đã trả nhiều hơn phải trả → thiếu dòng chi phí ở mục 2');
   if(phi.some((p,i)=>gnEq(p.cong,'Có')&&gnN(p.tien)>0&&!gnEq(p.nhom,'Cước quốc tế')&&!gnEq(p.nhom,'Phí tại nước xuất khẩu')))ck.push('Có phí phát sinh tại VN đang cộng vào trị giá tính thuế → sửa cột Cộng trị giá tính thuế thành Không');
-  if(Math.abs(kq.tongGV-kq.tienHangVND-kq.cpPhanBo-kq.thueNK-kq.vatKhongKT)>=1)ck.push('Tổng giá vốn chưa khớp – kiểm tra dòng hàng thiếu tên');
-  return {F,K,W,L:Lh,X,M,N,V,O,P,Q,R,S,tot,phiL,phiN,phiP,phi:{L:L67,N:N67,P:P67,Q:Q67,R:R67},ttL,ttAll,O6,O8,cn,J100,L100,L75,N68,L68,P68,kq,ck,D95,F95,J95,H95,P95};
+  if(Math.abs(kq.tongGV-kq.tienHangVND-kq.cpPhanBo-kq.thueNK-kq.thueBVMT-kq.vatKhongKT)>=1)ck.push('Tổng giá vốn chưa khớp – kiểm tra dòng hàng thiếu tên');
+  if(tot.B>0&&F74>0)ck.push('Thuế BVMT đã ghi ở từng dòng hàng và còn ô Thuế khác theo tờ khai: kiểm tra có tính trùng không');
+  return {F,K,W,L:Lh,B,X,M,N,V,O,P,Q,R,S,tot,phiL,phiN,phiP,phi:{L:L67,N:N67,P:P67,Q:Q67,R:R67},ttL,ttAll,O6,O8,cn,J100,L100,L75,N68,L68,P68,kq,ck,D95,F95,J95,H95,P95};
 }
 /*TT-END*/
 var NT_LIST=['USD','EUR','JPY','SGD','CNY','VND'];
