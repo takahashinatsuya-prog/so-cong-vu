@@ -129,6 +129,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:backgro
 .ro .mi>*{min-width:0}
 .ro .m1{flex:none;order:-1;white-space:nowrap}
 .ro .m1 b{font-weight:400;font-variant-numeric:tabular-nums}
+.ro .m36 b{font-weight:700;color:var(--ink)}
+.ro .m36 i{font-style:normal;font-variant-numeric:tabular-nums}
+.ro .m36 small:not(:first-child){margin-left:4px;font-size:11px;opacity:.75}
 .ro .mi .cd{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ro .mi .fl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ro .mi .fl small{display:none}
@@ -526,7 +529,7 @@ function itemHtml(r,q,st,hanTruoc){
   return '<li class="it h'+(neg?' neg':'')+(oAm||am?' s-warn':ST_CLS[st]?' s-'+ST_CLS[st]:'')+'"><details class="ro"><summary><div class="nm"><div class="tn">'+esc(r.t)+'</div></div>'+
     (r.x?'<div class="fl tx"><small>Tên hàng xuất</small><span>'+esc(r.x)+'</span></div>':'')+
     '<div class="mi">'+(coMa?'<span class="cd">'+esc(r.m)+'</span>':'')+(coQc?'<div class="fl"><small>Quy cách</small><span>'+esc(r.qc)+'</span></div>':'')+
-    '<div class="m1"><small>'+(co36?'TB 3/6/12 tháng':'TB/tháng')+(all?'':' (mọi công ty)')+'</small> <b>'+(co36?t36(r.tb3)+' / '+t36(r.tb6)+' / '+t36(r.tb12):tb)+'</b></div></div>'+(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
+    (co36?'<div class="m1 m36"><small>TB xuất'+(all?'':' (mọi cty)')+'</small> <small>3 th</small> <b>'+t36(r.tb3)+'</b> <small>6 th</small> <i>'+t36(r.tb6)+'</i> <small>12 th</small> <i>'+t36(r.tb12)+'</i></div></div>':'<div class="m1"><small>TB/tháng'+(all?'':' (mọi công ty)')+'</small> <b>'+tb+'</b></div></div>')+          // DX-201 (11/12/2026): mẫu B: nhãn nhỏ 3 th · 6 th · 12 th, số 3 tháng đậm(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
     '<div class="m2"><small>Tồn kho hiện tại</small><b>'+nf(q)+'</b>'+(u?'<i>'+u+'</i>':'')+'</div></summary>'+
     '<div class="ct">'+(am||han||g||r.ngung?'<div class="tags">'+(r.ngung&&st!=='Âm kho'?'<span class="pill">Ngừng đề xuất</span>':'')+am+han+g+'</div>':'')+ghiAm+
     (per?'<span class="sub">'+per+'</span>':'')+(ex.length?'<span class="sub">'+ex.join(' · ')+'</span>':'')+lo+bd+'</div></details></li>';
