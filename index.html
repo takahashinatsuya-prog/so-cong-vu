@@ -420,7 +420,7 @@ function tqDs(d,f,n){
 function tqSec(d,f,tieuDe,go,n){var x=tqDs(d,f,n);return x.n?'<div class="sec"><h2>'+tieuDe+'</h2>'+(x.n>n?'<button type="button" data-go="'+go+'">Xem cả '+x.n+'</button>':'')+'</div><ul class="list">'+x.h+'</ul>':'';}
 function vTq(d){
   var t=(d.tq||{})[S.co]||{};
-  var ks=[['can','Cần nhập',t.can||0,'warn'],['het','Hết hàng',t.het||0,'bad'],['am','Âm kho',t.am||0,'bad'],['sap','Sắp hết hạn',t.hanSap||0,'warn'],['hhet','Lô hết hạn',t.hanHet||0,'bad'],['hdq','HĐ quá hạn',t.hdQua||0,'bad'],['nhap','Phiếu nháp',t.nhap||0,'warn']];
+  var ks=[['can','Dưới định mức',t.can||0,'warn'],['het','Hết hàng',t.het||0,'bad'],['am','Âm kho',t.am||0,'bad'],['sap','Sắp hết hạn',t.hanSap||0,'warn'],['hhet','Lô hết hạn',t.hanHet||0,'bad'],['hdq','HĐ quá hạn',t.hdQua||0,'bad'],['nhap','Phiếu nháp',t.nhap||0,'warn']];
   var co=ks.filter(function(k){return k[2];});
   var h=co.length?'<div class="kpis">'+co.map(function(k){return kpi(k[0],k[1],k[2],k[3]);}).join('')+'</div>':'<div class="empty">Không có việc cần chú ý.</div>';
   var lines=[];
@@ -433,7 +433,7 @@ function vTq(d){
   });
   (d.hd||[]).forEach(function(x){if(x.qua&&(S.co==='all'||x.cty===S.co))lines.push([2,'<b>'+esc(x.so)+'</b>'+(x.ncc?' ('+esc(x.ncc)+')':'')+': '+esc(x.w.filter(function(w){return w[1]==='bad';}).map(function(w){return w[0];}).join('; ')||'quá hạn')]);});
   lines.sort(function(a,b){return a[0]-b[0];});
-  return h+(lines.length?'<div class="note" style="margin-top:10px"><h2>Cần chú ý</h2><ul>'+lines.slice(0,8).map(function(l){return '<li>'+l[1]+'</li>';}).join('')+'</ul></div>':'')+tqSec(d,'can','Cần nhập','can',5)+tqSec(d,'sap','Sắp hết hạn','sap',5);
+  return h+(lines.length?'<div class="note" style="margin-top:10px"><h2>Cần chú ý</h2><ul>'+lines.slice(0,8).map(function(l){return '<li>'+l[1]+'</li>';}).join('')+'</ul></div>':'')+tqSec(d,'can','Dưới định mức','can',5)+tqSec(d,'sap','Sắp hết hạn','sap',5);
 }
 /* lô theo công ty: lọc theo phạm vi đang xem; phạm vi "tất cả" gồm lô của mọi công ty (mỗi dòng ghi công ty) */
 function lotsIn(r){return (r.lo||[]).filter(function(x){return S.co==='all'||x.c===S.co;});}
@@ -472,7 +472,7 @@ function hangRows(d){
   rows.sort(function(a,b){return (rank(a)-rank(b))||(a.r.t<b.r.t?-1:a.r.t>b.r.t?1:0);});
   return rows;
 }
-var FLT=[['','Tất cả'],['can','Cần nhập'],['het','Hết hàng'],['am','Âm kho'],['oam','Ô công ty âm'],['sap','Sắp hết hạn'],['hhet','Lô hết hạn']];      // "Âm kho" = tổng tồn âm (khớp ô Âm kho ở Tổng quan); "Ô công ty âm" = tổng còn dương nhưng một công ty ghi âm (chỉ ở phạm vi Tất cả)
+var FLT=[['','Tất cả'],['can','Dưới định mức'],['het','Hết hàng'],['am','Âm kho'],['oam','Ô công ty âm'],['sap','Sắp hết hạn'],['hhet','Lô hết hạn']];      // "Âm kho" = tổng tồn âm (khớp ô Âm kho ở Tổng quan); "Ô công ty âm" = tổng còn dương nhưng một công ty ghi âm (chỉ ở phạm vi Tất cả)
 var HANG={k:'',n:0,rows:[]},HANG_BUOC=40,HANG_XA=1200;
 function hangThem(){
   var m=$('hangthem'),ul=$('hangds');if(!m||!ul||m.getBoundingClientRect().top>window.innerHeight+HANG_XA)return;
@@ -521,15 +521,16 @@ function itemHtml(r,q,st,hanTruoc){
   var gon=function(s){return String(s||'').toLowerCase().replace(/[\s*×x_.-]/g,'');},ten=gon(r.t);
   var moi=function(s){var g=gon(s);return g&&ten.indexOf(g)<0;};
   var coMa=moi(r.m),coQc=r.qc&&moi(r.qc)&&gon(r.qc)!==gon(r.m);
+  /* TB 3 / 6 / 12: mẫu B (DX-201). DX-215: chú thích cuối dòng từng nuốt mất nhãn tình trạng sw từ 11/12/2026, nên chú thích đặt riêng ở đây; 'Cần nhập' hiện ra là 'Dưới định mức' */
   var sw='',swc=ST_CLS[st]||'';
   if(oAm||am){sw='Ô công ty âm';swc='warn';}
   else if(hh==='het'){sw='Lô hết hạn';swc='bad';}
   else if(hh==='sap'&&(hanTruoc||st==='Còn hàng')){sw='Hạn '+fdate(hmin);swc='warn';}
-  else if(st!=='Còn hàng'){sw=esc(st);if(r.ngung&&st!=='Âm kho')swc='';}
+  else if(st!=='Còn hàng'){sw=st==='Cần nhập'?'Dưới định mức':esc(st);if(r.ngung&&st!=='Âm kho')swc='';}
   return '<li class="it h'+(neg?' neg':'')+(oAm||am?' s-warn':ST_CLS[st]?' s-'+ST_CLS[st]:'')+'"><details class="ro"><summary><div class="nm"><div class="tn">'+esc(r.t)+'</div></div>'+
     (r.x?'<div class="fl tx"><small>Tên hàng xuất</small><span>'+esc(r.x)+'</span></div>':'')+
     '<div class="mi">'+(coMa?'<span class="cd">'+esc(r.m)+'</span>':'')+(coQc?'<div class="fl"><small>Quy cách</small><span>'+esc(r.qc)+'</span></div>':'')+
-    (co36?'<div class="m1 m36"><small>TB xuất'+(all?'':' (mọi cty)')+'</small> <small>3 th</small> <b>'+t36(r.tb3)+'</b> <small>6 th</small> <i>'+t36(r.tb6)+'</i> <small>12 th</small> <i>'+t36(r.tb12)+'</i></div></div>':'<div class="m1"><small>TB/tháng'+(all?'':' (mọi công ty)')+'</small> <b>'+tb+'</b></div></div>')+          // DX-201 (11/12/2026): mẫu B: nhãn nhỏ 3 th · 6 th · 12 th, số 3 tháng đậm(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
+    (co36?'<div class="m1 m36"><small>TB xuất'+(all?'':' (mọi cty)')+'</small> <small>3 th</small> <b>'+t36(r.tb3)+'</b> <small>6 th</small> <i>'+t36(r.tb6)+'</i> <small>12 th</small> <i>'+t36(r.tb12)+'</i></div></div>':'<div class="m1"><small>TB/tháng'+(all?'':' (mọi công ty)')+'</small> <b>'+tb+'</b></div></div>')+(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
     '<div class="m2"><small>Tồn kho hiện tại</small><b>'+nf(q)+'</b>'+(u?'<i>'+u+'</i>':'')+'</div></summary>'+
     '<div class="ct">'+(am||han||g||r.ngung?'<div class="tags">'+(r.ngung&&st!=='Âm kho'?'<span class="pill">Ngừng đề xuất</span>':'')+am+han+g+'</div>':'')+ghiAm+
     (per?'<span class="sub">'+per+'</span>':'')+(ex.length?'<span class="sub">'+ex.join(' · ')+'</span>':'')+lo+bd+'</div></details></li>';
