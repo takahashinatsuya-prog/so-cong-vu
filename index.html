@@ -241,9 +241,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:backgro
     var p=ten==='guiYeuCau'
       ?fetch(C.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({s:a[0],k:C.k}),signal:sig})
       :fetch(C.u+'?api='+(ten==='dsYeuCau'?'ds':'lay')+'&k='+encodeURIComponent(C.k)+(ten==='layDuLieu'&&a[1]?'&rev='+encodeURIComponent(a[1]):''),{cache:'no-store',signal:sig});
-    p.then(function(r){clearTimeout(hg);return r;}).then(function(r){if(!r.ok)throw new Error('Google trả lỗi '+r.status);return r.json();})
-     .then(function(j){if(ok)ok(j);})
-     .catch(function(e){if(bad)bad(new Error(navigator.onLine===false?'Điện thoại đang mất mạng':(e&&e.name==='AbortError'?'Mạng chậm, Google chưa trả lời sau 30 giây':(e&&e.message)||'Không kết nối được Google')));});
+    p.then(function(r){if(!r.ok)throw new Error('Google trả lỗi '+r.status);return r.json();})          /* DX-218: hạn 30 giây tính cả lúc đọc nội dung */
+     .then(function(j){clearTimeout(hg);if(ok)ok(j);})
+     .catch(function(e){clearTimeout(hg);if(bad)bad(new Error(navigator.onLine===false?'Điện thoại đang mất mạng':(e&&e.name==='AbortError'?'Mạng chậm, Google chưa trả lời sau 30 giây':(e&&e.message)||'Không kết nối được Google')));});
   }
   function mk(ok,bad){return new Proxy({},{get:function(t,n){
     if(n==='withSuccessHandler')return function(f){return mk(f,bad);};
@@ -390,6 +390,32 @@ function veDau(){          // phần đầu trang: chip thời gian, dải "đã
   else if(cu)$('stale').textContent='Số của lần cập nhật cuối, chưa phải số hiện tại.';
   $('err').hidden=!S.loi;$('err').textContent=S.loi||'';
 }
+/* DX-218: số mới về (Sổ gửi mỗi lần lưu) hoặc đang gõ ô tìm thì vẽ lại danh sách nhưng GIỮ thẻ đang mở và ô tìm đang gõ. Trước đây thay cả khối: thẻ đang đọc bị đóng, bàn phím bị thu,
+   gõ tiếng Việt có dấu bị ngắt giữa chừng (ô nhập bị thay bằng ô mới). */
+function moDoc(){
+  var d={},a=[];
+  document.querySelectorAll('#view li[data-id]').forEach(function(li){var id=li.dataset.id,n=d[id]=(d[id]||0)+1;li.querySelectorAll('details[open]').forEach(function(x){a.push(id+'|'+n+'|'+(x.dataset.mo||''));});});
+  return a;
+}
+function moLai(a){
+  if(!a||!a.length)return;var d={};
+  document.querySelectorAll('#view li[data-id]').forEach(function(li){var id=li.dataset.id,n=d[id]=(d[id]||0)+1;li.querySelectorAll('details').forEach(function(x){if(a.indexOf(id+'|'+n+'|'+(x.dataset.mo||''))>=0)x.open=true;});});
+}
+function veView(html){
+  var v=$('view'),khoa=S.tab+'|'+S.co+'|'+S.f,cung=S.veKhoa===khoa,mo=cung?moDoc():null,q=cung?$('q'):null;
+  S.veKhoa=khoa;
+  if(q&&document.activeElement===q&&q.value===S.q){
+    var t=document.createElement('div');t.innerHTML=html;
+    var fm=t.querySelector('.find'),fc=v.querySelector('.find');
+    if(fm&&fc){
+      fc.querySelector('.count').textContent=fm.querySelector('.count').textContent;
+      while(fc.nextSibling)fc.parentNode.removeChild(fc.nextSibling);
+      while(fm.nextSibling)fc.parentNode.appendChild(fm.nextSibling);
+      moLai(mo);return;
+    }
+  }
+  v.innerHTML=html;moLai(mo);
+}
 function draw(){
   veDau();
   var d=S.d;
@@ -405,7 +431,7 @@ function draw(){
   $('cos').innerHTML=cos.map(function(c){return '<button type="button" class="chip" data-co="'+esc(c)+'" aria-pressed="'+(S.co===c)+'">'+(c==='all'?'Tất cả':esc(c))+'</button>';}).join('');
   if(S.tab==='gui'){if(!$('guiform'))guiVao();}      // như Tính thử: không vẽ lại biểu mẫu đang nhập
   else if(S.tab==='tt'){if(!$('ttform'))$('view').innerHTML=vTt();}      // không vẽ lại biểu mẫu đang nhập (nhịp tải lại mỗi phút không làm mất con trỏ)
-  else $('view').innerHTML=S.tab==='tq'?vTq(d):S.tab==='hang'?vHang(d):S.tab==='hd'?vHd(d):vPo(d);
+  else veView(S.tab==='tq'?vTq(d):S.tab==='hang'?vHang(d):S.tab==='hd'?vHd(d):vPo(d));
   $('meta').textContent='Bản số '+d.rev+' · Sổ mở lúc '+(d.moLuc?hm(d.moLuc):'—')+' · số liệu lưu lần cuối '+(d.luuLuc?hm(d.luuLuc):'chưa có thay đổi nào từ lúc mở')+(S.drive?' · Drive nhận tệp '+hm(S.drive):'');
 }
 var ICO=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';};
@@ -505,11 +531,11 @@ function itemHtml(r,q,st,hanTruoc){
   var han=hmin?'<span class="pill '+(hh==='het'?'bad':hh==='sap'?'warn':'')+'">'+(hh==='het'?'Có lô hết hạn · ':hh==='sap'?'Sắp hết hạn · ':'HSD gần nhất ')+fdate(hmin)+(hminTu?' · tự tính':'')+'</span>':'';
   var g=r.g?'<span class="pill info" title="'+esc(r.g.nguon||'')+'">'+(r.g.nt?nf(r.g.v)+' '+esc(r.g.nt):NF0.format(r.g.v)+' đ')+'</span>':'';
   var all=S.co==='all',chua=clIn(r);
-  var lo=vis.length?'<details><summary>'+vis.length+' lô'+(chua?' · '+nf(chua)+' '+esc(r.u)+' chưa khai lô':'')+'</summary><div class="tbw"><table class="tb"><thead><tr><th>Số lô</th>'+(all?'<th>Công ty</th>':'')+'<th>Hạn dùng</th><th class="r">Tồn</th></tr></thead><tbody>'+vis.map(function(l){return '<tr><td>'+esc(l.s||'(không số)')+'</td>'+(all?'<td>'+esc(coName(l.c))+'</td>':'')+'<td>'+(l.h?fdate(l.h):'—')+(l.tu===1?' <span class="pill info" title="Hạn do phần mềm tự tính từ tháng nhập + 1 năm, không phải hạn ghi trên bao bì">tự tính</span>':l.tu===2?' <span class="pill info" title="Lô gộp từ nhiều lần nhập: một phần có hạn do phần mềm tự tính, phần còn lại nhập tay hoặc chưa rõ nguồn">một phần tự tính</span>':'')+(l.tt==='het'?' <span class="pill bad">Hết hạn</span>':l.tt==='sap'?' <span class="pill warn">Sắp hết</span>':'')+'</td><td class="r">'+nf(l.q)+'</td></tr>';}).join('')+'</tbody></table></div></details>':(chua?'<span class="sub">'+nf(chua)+' '+esc(r.u)+' chưa khai lô</span>':'');
+  var lo=vis.length?'<details data-mo="lo"><summary>'+vis.length+' lô'+(chua?' · '+nf(chua)+' '+esc(r.u)+' chưa khai lô':'')+'</summary><div class="tbw"><table class="tb"><thead><tr><th>Số lô</th>'+(all?'<th>Công ty</th>':'')+'<th>Hạn dùng</th><th class="r">Tồn</th></tr></thead><tbody>'+vis.map(function(l){return '<tr><td>'+esc(l.s||'(không số)')+'</td>'+(all?'<td>'+esc(coName(l.c))+'</td>':'')+'<td>'+(l.h?fdate(l.h):'—')+(l.tu===1?' <span class="pill info" title="Hạn do phần mềm tự tính từ tháng nhập + 1 năm, không phải hạn ghi trên bao bì">tự tính</span>':l.tu===2?' <span class="pill info" title="Lô gộp từ nhiều lần nhập: một phần có hạn do phần mềm tự tính, phần còn lại nhập tay hoặc chưa rõ nguồn">một phần tự tính</span>':'')+(l.tt==='het'?' <span class="pill bad">Hết hạn</span>':l.tt==='sap'?' <span class="pill warn">Sắp hết</span>':'')+'</td><td class="r">'+nf(l.q)+'</td></tr>';}).join('')+'</tbody></table></div></details>':(chua?'<span class="sub">'+nf(chua)+' '+esc(r.u)+' chưa khai lô</span>':'');
   /* DX-147: nhập / xuất gần đây của mặt hàng (mới nhất ở trên), tồn sau từng dòng, giống Thẻ kho ở Sổ; nút báo lệch mở sẵn thẻ Gửi › Ghi chú cho mặt hàng này */
   var bd='';
   if(r.bd&&r.bd.length){
-    bd='<details><summary>Nhập xuất gần đây ('+r.bd.length+' lần'+(all?'':', mọi công ty')+')</summary><div class="tbw"><table class="tb bd"><thead><tr><th>Ngày</th><th>Chứng từ · đối tác</th><th class="r">SL</th><th class="r">Tồn</th></tr></thead><tbody>'+
+    bd='<details data-mo="bd"><summary>Nhập xuất gần đây ('+r.bd.length+' lần'+(all?'':', mọi công ty')+')</summary><div class="tbw"><table class="tb bd"><thead><tr><th>Ngày</th><th>Chứng từ · đối tác</th><th class="r">SL</th><th class="r">Tồn</th></tr></thead><tbody>'+
       r.bd.slice().reverse().map(function(b){var dc=b.k==='DC';return '<tr'+(dc?' class="dc"':'')+'><td>'+fdate(b.d).slice(0,5)+'</td><td class="g">'+(b.c?'<b>'+esc(b.c)+'</b> ':'')+esc(b.dg||(dc?'Điều chỉnh':b.q>0?'Nhập':'Xuất'))+(b.o?' · '+esc(b.o):'')+'</td><td class="r '+(b.q>0?'n':'x')+'">'+(b.q>0?'+':'−')+nf(Math.abs(b.q))+'</td><td class="r"><b>'+nf(b.s)+'</b></td></tr>';}).join('')+
       '</tbody></table></div><button type="button" class="bao" data-bao="'+esc(r.m)+'">Thấy sai? Báo về Sổ</button></details>';
   }
@@ -527,7 +553,7 @@ function itemHtml(r,q,st,hanTruoc){
   else if(hh==='het'){sw='Lô hết hạn';swc='bad';}
   else if(hh==='sap'&&(hanTruoc||st==='Còn hàng')){sw='Hạn '+fdate(hmin);swc='warn';}
   else if(st!=='Còn hàng'){sw=st==='Cần nhập'?'Dưới định mức':esc(st);if(r.ngung&&st!=='Âm kho')swc='';}
-  return '<li class="it h'+(neg?' neg':'')+(oAm||am?' s-warn':ST_CLS[st]?' s-'+ST_CLS[st]:'')+'"><details class="ro"><summary><div class="nm"><div class="tn">'+esc(r.t)+'</div></div>'+
+  return '<li class="it h'+(neg?' neg':'')+(oAm||am?' s-warn':ST_CLS[st]?' s-'+ST_CLS[st]:'')+'" data-id="'+esc(r.m)+'"><details class="ro" data-mo="ro"><summary><div class="nm"><div class="tn">'+esc(r.t)+'</div></div>'+
     (r.x?'<div class="fl tx"><small>Tên hàng xuất</small><span>'+esc(r.x)+'</span></div>':'')+
     '<div class="mi">'+(coMa?'<span class="cd">'+esc(r.m)+'</span>':'')+(coQc?'<div class="fl"><small>Quy cách</small><span>'+esc(r.qc)+'</span></div>':'')+
     (co36?'<div class="m1 m36"><small>TB xuất'+(all?'':' (mọi cty)')+'</small> <small>3 th</small> <b>'+t36(r.tb3)+'</b> <small>6 th</small> <i>'+t36(r.tb6)+'</i> <small>12 th</small> <i>'+t36(r.tb12)+'</i></div></div>':'<div class="m1"><small>TB/tháng'+(all?'':' (mọi công ty)')+'</small> <b>'+tb+'</b></div></div>')+(sw?'<span class="sw '+swc+'">'+sw+'</span>':'')+
@@ -544,11 +570,11 @@ function vHd(d){
   var list=rows.length?rows.map(function(x){
     var w=x.w.map(function(w){return '<span class="pill '+(w[1]==='bad'?'bad':w[1]==='warn'?'warn':'info')+'">'+esc(w[0])+'</span>';}).join(' ');
     var tien=x.ac!=null?'<div class="kv"><span>Giá trị <b>'+money(x.ac,x.nt)+'</b></span><span>Đã thanh toán <b>'+money(x.da,x.nt)+'</b></span><span>Còn phải trả <b>'+money(x.con,x.nt)+'</b></span>'+(x.han?'<span>Hạn thanh toán <b>'+fdate(x.han)+'</b></span>':'')+'</div>':(x.han?'<span class="sub">Hạn thanh toán '+fdate(x.han)+'</span>':'');
-    var ls=x.ls&&x.ls.length?'<details><summary>'+x.ls.length+' dòng hàng · đã nhận '+x.nhan+'/'+x.sl+'</summary><div class="tbw"><table class="tb"><thead><tr><th>Hàng</th><th class="r">SL</th><th>Tình trạng</th><th>ETA</th></tr></thead><tbody>'+x.ls.map(function(l){return '<tr><td>'+esc(l.t)+(l.qua?' <span class="pill bad">Quá hạn</span>':'')+'</td><td class="r">'+nf(l.q)+(l.u?' '+esc(l.u):'')+'</td><td>'+esc(l.st)+'</td><td>'+(l.ve?'về '+fdate(l.ve):l.eta?fdate(l.eta):'—')+'</td></tr>';}).join('')+'</tbody></table></div></details>':'';
+    var ls=x.ls&&x.ls.length?'<details data-mo="ls"><summary>'+x.ls.length+' dòng hàng · đã nhận '+nf(x.nhan)+' / '+nf(x.sl)+'</summary><div class="tbw"><table class="tb"><thead><tr><th>Hàng</th><th class="r">SL</th><th>Tình trạng</th><th>ETA</th></tr></thead><tbody>'+x.ls.map(function(l){return '<tr><td>'+esc(l.t)+(l.qua?' <span class="pill bad">Quá hạn</span>':'')+'</td><td class="r">'+nf(l.q)+(l.u?' '+esc(l.u):'')+'</td><td>'+esc(l.st)+'</td><td>'+(l.ve?'về '+fdate(l.ve):l.eta?fdate(l.eta):'—')+'</td></tr>';}).join('')+'</tbody></table></div></details>':'';
     var sc=x.qua?' s-bad':x.w.some(function(w){return w[1]==='warn'||w[1]==='bad';})?' s-warn':x.tt==='Đã thanh toán'&&x.hang==='Đã nhận hàng'?' s-ok':'';
-    var con=x.con>0?'<i class="tr">còn</i><b>'+nf(x.con)+'</b><i>'+esc(x.nt||'')+'</i>':x.ac!=null?'<span class="sw ok">Đã trả đủ</span>':'';
+    var con=x.con>0?'<i class="tr">còn</i><b>'+nf(x.con)+'</b><i>'+esc(x.nt||'')+'</i>':x.ac!=null&&x.tt==='Đã thanh toán'?'<span class="sw ok">Đã trả đủ</span>':'';          // DX-218: hợp đồng chưa có giá trị (0) không phải "đã trả đủ"
     var viec=x.qua?['Quá hạn','bad']:x.hang!=='Đã nhận hàng'?[x.hang,HG[x.hang]||'']:null;
-    return '<li class="it hd'+sc+'"><details class="ro"><summary><div class="nm"><div class="tn">'+esc(x.so)+'</div></div><div class="m2">'+con+'</div>'+
+    return '<li class="it hd'+sc+'" data-id="'+esc(x.so)+'"><details class="ro" data-mo="ro"><summary><div class="nm"><div class="tn">'+esc(x.so)+'</div></div><div class="m2">'+con+'</div>'+
       '<div class="mi">'+(x.ncc?'<div class="fl"><span>'+esc(x.ncc)+'</span></div>':'')+'</div>'+(viec?'<span class="sw '+viec[1]+'">'+esc(viec[0])+'</span>':'')+'</summary>'+
       '<div class="ct"><span class="sub">'+esc(x.cty||'Chưa chọn công ty')+(x.ky?' · ký '+fdate(x.ky):'')+'</span><div class="tags"><span class="pill '+(TT[x.tt]||'')+'">'+esc(x.tt)+'</span><span class="pill '+(HG[x.hang]||'')+'">'+esc(x.hang)+'</span></div>'+tien+(w?'<div class="tags">'+w+'</div>':'')+ls+'</div></details></li>';
   }).join(''):'<li class="empty">Không có hợp đồng nào khớp.</li>';
@@ -559,8 +585,8 @@ function vPo(d){
   var rows=(d.po||[]).filter(function(x){return (S.co==='all'||x.mua===S.co)&&(!qs||qHas(x.so+' '+x.ncc,qs));});
   var bar='<div class="find" style="margin-bottom:10px"><input id="q" type="search" placeholder="Tìm số PO hoặc nhà cung cấp" autocomplete="off" aria-label="Tìm PO" value="'+esc(S.q)+'"><span class="count">'+rows.length+' / '+(d.po||[]).length+'</span></div>';
   var list=rows.length?rows.map(function(x){
-    var ls=x.ls&&x.ls.length?'<details><summary>'+x.n+' dòng hàng</summary><div class="tbw"><table class="tb"><thead><tr><th>Hàng</th><th class="r">SL</th>'+(x.tong!=null?'<th class="r">Đơn giá</th>':'')+'</tr></thead><tbody>'+x.ls.map(function(l){return '<tr><td>'+esc(l.t)+'</td><td class="r">'+nf(l.q)+'</td>'+(l.g!=null?'<td class="r">'+nf(l.g)+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div></details>':'';
-    return '<li class="it pad"><div class="l1"><div class="nm"><div class="cd">'+esc(x.mua)+' · '+fdate(x.ngay)+'</div><div class="tn">'+esc(x.so)+' · '+esc(x.ncc)+'</div></div>'+(x.tong!=null?'<div class="q"><b>'+nf(x.tong)+'</b><small>'+esc(x.nt)+'</small></div>':'')+'</div><div class="tags"><span class="pill">'+x.n+' dòng hàng</span><span class="pill '+(x.xuat?'ok':'')+'">'+(x.xuat?'Đã xuất '+x.xuat+' lần':'Chưa xuất file')+'</span></div>'+ls+'</li>';
+    var ls=x.ls&&x.ls.length?'<details data-mo="ls"><summary>'+x.n+' dòng hàng</summary><div class="tbw"><table class="tb"><thead><tr><th>Hàng</th><th class="r">SL</th>'+(x.tong!=null?'<th class="r">Đơn giá</th>':'')+'</tr></thead><tbody>'+x.ls.map(function(l){return '<tr><td>'+esc(l.t)+'</td><td class="r">'+nf(l.q)+'</td>'+(l.g!=null?'<td class="r">'+nf(l.g)+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div></details>':'';
+    return '<li class="it pad" data-id="'+esc(x.so)+'"><div class="l1"><div class="nm"><div class="cd">'+esc(x.mua)+' · '+fdate(x.ngay)+'</div><div class="tn">'+esc(x.so)+' · '+esc(x.ncc)+'</div></div>'+(x.tong!=null?'<div class="q"><b>'+nf(x.tong)+'</b><small>'+esc(x.nt)+'</small></div>':'')+'</div><div class="tags"><span class="pill">'+x.n+' dòng hàng</span><span class="pill '+(x.xuat?'ok':'')+'">'+(x.xuat?'Đã xuất '+x.xuat+' lần':'Chưa xuất file')+'</span></div>'+ls+'</li>';
   }).join(''):'<li class="empty">Không có PO nào khớp.</li>';
   return bar+'<ul class="list">'+list+'</ul>';
 }
@@ -805,7 +831,7 @@ function hangTim(m){
 function guiGoiY(i){
   var e=$('gh'+i),l=G.dong[i];if(!e||!l)return;
   var h=hangTim(l.m);
-  e.textContent=!String(l.m).trim()||!(S.d&&S.d.hang)?'':h?'ĐVT kho: '+(h.u||'—')+' · tồn '+nf(h.q):'Chưa thấy trong danh mục: Sổ sẽ lưu như hàng không mã.';
+  e.textContent=!String(l.m).trim()||!(S.d&&S.d.hang)?'':h?'ĐVT kho: '+(h.u||'—')+' · tồn '+nf(h.q):'Không có trong danh sách trên điện thoại (hàng đã ẩn, hoặc gõ khác tên): Sổ sẽ tìm lại trong danh mục khi duyệt.';
 }
 function guiInp(attr,lab,v,ph,o){
   o=o||{};
@@ -920,12 +946,19 @@ function guiGuiDi(){
   if(G.dangGui)return;
   var r=guiGom();if(r.loi){G.loi=r.loi;G.kq='';guiVe();return;}
   G.loi='';G.kq='';G.dangGui=true;guiVe();
-  var o=r.o;
+  var o=r.o,nd=JSON.stringify(Object.assign({},o,{tao:''}));
+  if(!G.lan||G.lan.id!==o.id)G.lan={id:o.id,nds:[]};          // DX-218: các nội dung đã thử gửi với cùng mã (gửi lại sau khi mạng lỗi)
+  if(G.lan.nds.indexOf(nd)<0)G.lan.nds.push(nd);
   var xong=function(res){
     G.dangGui=false;
+    if(res&&res.ok&&res.lai&&G.lan&&G.lan.id===o.id&&G.lan.nds.length>1){          // lần trước báo lỗi nhưng thật ra đã tới, và người dùng đã sửa nội dung: không được báo "đã gửi" như không có gì
+      G.id='';G.lan=null;
+      G.loi='Một lần gửi trước đã tới máy công ty, có thể là bản TRƯỚC khi sửa. Bản đang hiện ở đây chưa chắc đã gửi: bấm Gửi lần nữa để gửi bản này, rồi ở Sổ bấm Bỏ qua bản cũ.';
+      guiVe();if(RUN)guiDs();return;
+    }
     if(res&&res.ok){
       G.kq='Đã gửi ('+guiTom(o)+'). Sổ trên máy công ty sẽ nhận trong vài chục giây khi đang mở; bạn bấm Duyệt ở đó thì mới ghi.'+(res.lai?' (Yêu cầu này đã gửi trước đó, không tạo thêm.)':'');
-      G.id='';G.dong=[guiDong()];G.td='';G.nd='';G.han='';G.m='';G.ngayTay=false;
+      G.id='';G.lan=null;G.dong=[guiDong()];G.td='';G.nd='';G.han='';G.m='';G.ngayTay=false;
       if(!RUN)G.demoDs.unshift({id:o.id,tao:o.tao,tom:guiTom(o),tt:'cho'});else G.ds=null;
     }else G.loi=(res&&res.loi)||'Chưa gửi được.';
     guiVe();
@@ -966,12 +999,12 @@ document.addEventListener('click',function(e){
   else if(t.dataset.co!==undefined){S.co=t.dataset.co;if(S.f==='oam'&&S.co!=='all')S.f='';}
   else if(t.dataset.f!==undefined){S.f=t.dataset.f;}
   else if(t.dataset.go){var g=t.dataset.go;if(g==='hdq'){S.tab='hd';S.q='';}else if(g==='nhap'){return;}else{S.tab='hang';S.f=({can:'can',het:'het',am:'am',sap:'sap',hhet:'hhet'})[g]||'';S.q='';}}
-  HANG.k='';draw();window.scrollTo(0,0);
+  HANG.k='';S.veKhoa='';draw();window.scrollTo(0,0);
 });
 document.addEventListener('change',function(e){if(guiSuKien(e))return;ttSuKien(e);});
 document.addEventListener('input',function(e){
   if(guiSuKien(e)||ttSuKien(e))return;
-  if(e.target.id!=='q')return;S.q=e.target.value;var p=e.target.selectionStart;draw();var n=$('q');if(n){n.focus();try{n.setSelectionRange(p,p);}catch(x){}}
+  if(e.target.id!=='q')return;S.q=e.target.value;draw();
 });
 document.addEventListener('visibilitychange',function(){if(!document.hidden){guiNgayMoi();nap();}});
 setInterval(function(){if(!document.hidden){if(RUN)nap();else draw();}},60000);
